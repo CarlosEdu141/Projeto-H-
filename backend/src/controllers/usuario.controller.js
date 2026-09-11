@@ -1,4 +1,5 @@
-const usuarioModel = require('../models/usuario.model');
+const usuarioModel   = require('../models/usuario.model');
+const CategoriaModel = require('../models/categoria.model');
 const db = require('../config/database');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
@@ -23,20 +24,44 @@ async function criar(req, res) {
       return res.status(400).json({ mensagem: "CPF já cadastrado" });
     }
 
-    const pessoa = await db.query(
-      `INSERT INTO pessoa (nome, cpf, email, data_nascimento)
-       VALUES ($1,$2,$3,$4) RETURNING id_pessoa`,
-      [nome, cpf, email, data_nascimento]
-    );
-
-    const id_pessoa = pessoa.rows[0].id_pessoa;
     const senhaHash = await bcrypt.hash(password, 10);
 
-    const usuario = await usuarioModel.criar({ id_pessoa, password: senhaHash });
+    // pessoa + usuário + categorias padrão em uma transação:
+    // ou o usuário nasce completo, ou nada é gravado
+    const client = await db.connect();
+    let usuario;
+    try {
+      await client.query('BEGIN');
 
+      const pessoa = await client.query(
+        `INSERT INTO pessoa (nome, cpf, email, data_nascimento)
+         VALUES ($1,$2,$3,$4) RETURNING id_pessoa`,
+        [nome, cpf, email, data_nascimento]
+      );
+      const id_pessoa = pessoa.rows[0].id_pessoa;
+
+      const { rows } = await client.query(
+        `INSERT INTO usuario (id_pessoa, password)
+         VALUES ($1,$2) RETURNING *`,
+        [id_pessoa, senhaHash]
+      );
+      usuario = rows[0];
+
+      await CategoriaModel.criarPadrao(usuario.id_user, client);
+
+      await client.query('COMMIT');
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    } finally {
+      client.release();
+    }
+
+    // nunca devolver o hash da senha
+    const { password: _senha, ...usuarioSemSenha } = usuario;
     res.status(201).json({
       mensagem: "Usuário criado com sucesso",
-      usuario: usuario.rows[0]
+      usuario: usuarioSemSenha
     });
 
   } catch (erro) {

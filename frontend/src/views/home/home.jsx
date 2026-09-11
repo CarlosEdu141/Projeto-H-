@@ -39,11 +39,6 @@ const authHeaders = () => ({
   "Content-Type": "application/json",
   "Authorization": `Bearer ${getToken()}`,
 });
-const CAT_PADRAO = {
-  [TIPO.ENTRADA]:        ["Salário","Freelance","Dividendos","Aluguel recebido","Rendimento","Outros (entrada)"],
-  [TIPO.SAIDA_FIXA]:     ["Luz","Água","Internet","Aluguel","Supermercado","Matrícula","Plano de saúde","Combustível","Outros (fixo)"],
-  [TIPO.SAIDA_VARIAVEL]: ["Lazer","Restaurante","Roupas","Viagem","Farmácia","Beleza","Delivery","Assinatura","Presente","Outros (variável)"],
-};
 const LABEL_TIPO = {
   [TIPO.ENTRADA]:        "entrada",
   [TIPO.SAIDA_FIXA]:     "saída fixa",
@@ -71,9 +66,14 @@ const postLancamento = async (dados) => {
     method: "POST", headers: authHeaders(), body: JSON.stringify(dados),
   });
   if (r.status === 401) throw new Error("unauthorized");
-  if (!r.ok) throw new Error("post_error");
+  if (!r.ok) {
+    const body = await r.json().catch(() => ({}));
+    throw new Error(body.erro || body.mensagem || `Erro ${r.status} ao salvar lançamento`);
+  }
   return r.json();
 };
+// fetch só lança TypeError quando não houve resposta (servidor fora, sem rede, CORS)
+const ehFalhaDeRede = (err) => err instanceof TypeError;
 const deleteLancamento = async (id) => {
   const r = await fetch(`${API}/lancamentos/${id}`, {
     method: "DELETE", headers: authHeaders(),
@@ -295,20 +295,18 @@ function AddRow({ tipo, categorias, onAdd, saving }) {
   const [adding, setAdding] = useState(false);
   const accent = COR[tipo];
   const handle = (field, val) => setForm((f) => ({ ...f, [field]: val }));
-  const catOptions = useMemo(() => {
-    const fromApi = categorias.filter((c) => c.tipo === tipo);
-    return fromApi.length > 0
-      ? fromApi.map((c) => ({ label: c.nome, value: c.id_categoria }))
-      : CAT_PADRAO[tipo].map((n) => ({ label: n, value: n }));
-  }, [categorias, tipo]);
+  const catOptions = useMemo(
+    () => categorias.filter((c) => c.tipo === tipo).map((c) => ({ label: c.nome, value: c.id_categoria })),
+    [categorias, tipo]
+  );
+  const podeSalvar = !!form.id_categoria && !!form.valor && !isNaN(parseFloat(form.valor));
   const submit = async () => {
-    const parsed = parseFloat(form.valor);
-    if (!form.valor || isNaN(parsed)) return;
+    if (!podeSalvar) return;
     await onAdd({
-      id_categoria:    form.id_categoria || catOptions[0]?.value || null,
+      id_categoria:    form.id_categoria,
       id_conta:        form.id_conta     || null,
       descricao:       form.descricao,
-      valor:           parsed,
+      valor:           parseFloat(form.valor),
       data_lancamento: form.data_lancamento,
       tipo,
       status:          "PENDENTE",
@@ -343,14 +341,14 @@ function AddRow({ tipo, categorias, onAdd, saving }) {
           value={form.id_categoria}
           onChange={v => handle("id_categoria", v)}
           options={catOptions}
-          placeholder="Categoria..."
+          placeholder={catOptions.length ? "Categoria..." : "Sem categorias"}
           accentColor={accent}
           style={{
             padding:      "6px 8px",
             fontSize:     "12px",
             borderRadius: "6px",
             background:   `${accent}10`,
-            border:       `1px solid ${accent}33`,
+            border:       `1px solid ${form.id_categoria ? `${accent}33` : `${accent}aa`}`,
             color:        accent,
             minHeight:    "unset",
           }}
@@ -363,7 +361,8 @@ function AddRow({ tipo, categorias, onAdd, saving }) {
         <input type="number" value={form.valor} onChange={(e) => handle("valor", e.target.value)} placeholder="0,00" />
       </td>
       <td className="add-row-actions">
-        <button className="btn-confirm" style={btnConfirmStyle} onClick={submit} disabled={saving}>
+        <button className="btn-confirm" style={btnConfirmStyle} onClick={submit} disabled={saving || !podeSalvar}
+          title={podeSalvar ? "Salvar" : "Selecione a categoria e informe o valor"}>
           {saving ? "…" : "✓"}
         </button>
         <button className="btn-cancel" onClick={() => setAdding(false)}>✕</button>
@@ -741,9 +740,12 @@ export default function Home() {
       if (err.message === "unauthorized") {
         sessionStorage.clear();
         navigate("/", { replace: true });
-      } else {
+      } else if (ehFalhaDeRede(err)) {
+        // sem resposta do servidor: mantém na tela só nesta sessão (não é reenviado depois)
         setLancamentos((prev) => [...prev, { ...payload, _localId: generateId(), id_lancamento: null }]);
-        setApiError("Lançamento salvo localmente (sem conexão com servidor).");
+        setApiError("Sem conexão com o servidor — lançamento exibido apenas nesta sessão, não foi salvo.");
+      } else {
+        setApiError(err.message);
       }
     } finally {
       setSaving(false);

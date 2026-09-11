@@ -1,8 +1,60 @@
 const { randomUUID } = require('crypto');
 const LancamentoModel = require('../models/lancamento.model');
 const CartaoModel     = require('../models/cartao.model');
+const CategoriaModel  = require('../models/categoria.model');
 
 const TAXA_JUROS_PADRAO = 2.99; // % a.m. — Tabela Price
+const TIPOS_VALIDOS     = ['ENTRADA', 'SAIDA_FIXA', 'SAIDA_VARIAVEL'];
+const MEIOS_VALIDOS     = ['DINHEIRO', 'DEBITO', 'CREDITO', 'PIX', 'BOLETO', 'TRANSFERENCIA'];
+
+// Valida o corpo de criar/atualizar. Retorna a mensagem do erro ou null.
+// `parcial` = atualização (tipo não é editável; data passa a ser obrigatória).
+async function validarLancamento(dados, id_user, { parcial = false } = {}) {
+  const valor = Number(dados.valor);
+  if (dados.valor === undefined || dados.valor === '' || !Number.isFinite(valor) || valor <= 0) {
+    return 'Informe um valor maior que zero';
+  }
+
+  if (!parcial) {
+    if (!dados.tipo)                         return 'Informe o tipo do lançamento';
+    if (!TIPOS_VALIDOS.includes(dados.tipo)) return `Tipo inválido. Use: ${TIPOS_VALIDOS.join(', ')}`;
+  }
+
+  if (dados.data_lancamento !== undefined && dados.data_lancamento !== null) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(dados.data_lancamento)) || isNaN(Date.parse(dados.data_lancamento))) {
+      return 'Data inválida (use AAAA-MM-DD)';
+    }
+  } else if (parcial) {
+    return 'Informe a data';
+  }
+
+  if (dados.meio_pagamento && !MEIOS_VALIDOS.includes(dados.meio_pagamento)) {
+    return `Meio de pagamento inválido. Use: ${MEIOS_VALIDOS.join(', ')}`;
+  }
+
+  // id_categoria é NOT NULL na tabela e precisa ser do próprio usuário
+  const idCat = Number(dados.id_categoria);
+  if (dados.id_categoria === undefined || dados.id_categoria === null || dados.id_categoria === '') {
+    return 'Selecione uma categoria';
+  }
+  if (!Number.isInteger(idCat) || idCat <= 0)                   return 'Categoria inválida';
+  if (!(await CategoriaModel.pertenceAoUsuario(idCat, id_user))) return 'Categoria não encontrada';
+
+  return null;
+}
+
+// Erros do Postgres que na verdade são dados inválidos do cliente → 400 em vez de 500
+function erroDeDados(err) {
+  switch (err.code) {
+    case '23502': return 'Campo obrigatório ausente';          // not_null_violation
+    case '23503': return 'Referência inválida (categoria, conta ou cartão inexistente)'; // foreign_key_violation
+    case '23514': return 'Valor fora do permitido';            // check_violation (valor > 0)
+    case '22P02': return 'Formato de dado inválido';           // invalid_text_representation
+    case '22007':
+    case '22008': return 'Data inválida';                      // invalid_datetime_format
+    default:      return null;
+  }
+}
 
 // Tabela Price: PMT = PV * i / (1 - (1+i)^-n)
 function calcularPMT(valor, taxaMensal, parcelas) {
@@ -17,14 +69,8 @@ async function criar(req, res) {
     const dados    = { ...req.body };
     dados.id_user  = req.user.id_user;
 
-    if (!dados.valor || !dados.tipo) {
-      return res.status(400).json({ erro: 'Dados obrigatórios ausentes (valor, tipo)' });
-    }
-
-    const tiposValidos = ['ENTRADA', 'SAIDA_FIXA', 'SAIDA_VARIAVEL'];
-    if (!tiposValidos.includes(dados.tipo)) {
-      return res.status(400).json({ erro: `Tipo inválido. Use: ${tiposValidos.join(', ')}` });
-    }
+    const erro = await validarLancamento(dados, dados.id_user);
+    if (erro) return res.status(400).json({ erro });
 
     const totalParcelas = parseInt(dados.total_parcelas) || 1;
     const ehParcelado   = totalParcelas > 1 && dados.meio_pagamento === 'CREDITO' && dados.id_cartao;
@@ -73,6 +119,8 @@ async function criar(req, res) {
     const { rows } = await LancamentoModel.criarLote(lista);
     res.status(201).json(rows);
   } catch (err) {
+    const msg = erroDeDados(err);
+    if (msg) return res.status(400).json({ erro: msg });
     console.error('Erro ao criar lançamento:', err);
     res.status(500).json({ erro: 'Erro interno ao criar lançamento' });
   }
@@ -118,6 +166,9 @@ async function atualizar(req, res) {
     const id_user   = req.user.id_user;
     const { grupo } = req.query;
 
+    const erro = await validarLancamento(req.body, id_user, { parcial: true });
+    if (erro) return res.status(400).json({ erro });
+
     if (grupo === 'true') {
       const { rows } = await LancamentoModel.atualizarGrupo(id, id_user, req.body);
       if (!rows.length) return res.status(404).json({ erro: 'Lançamento não encontrado' });
@@ -128,6 +179,8 @@ async function atualizar(req, res) {
     if (!rows.length) return res.status(404).json({ erro: 'Lançamento não encontrado' });
     res.json(rows[0]);
   } catch (err) {
+    const msg = erroDeDados(err);
+    if (msg) return res.status(400).json({ erro: msg });
     console.error('Erro ao atualizar lançamento:', err);
     res.status(500).json({ erro: 'Erro interno ao atualizar lançamento' });
   }

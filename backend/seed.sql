@@ -1,0 +1,59 @@
+--
+-- HYDRA Finanças — dados de apoio
+--
+-- Cria as categorias padrão para todo usuário que ainda não as tenha.
+-- Idempotente: pode rodar quantas vezes quiser, nunca duplica.
+-- Não insere usuários, pessoas, contas, cartões nem lançamentos.
+--
+-- Usuários novos já recebem estas categorias no cadastro (usuario.controller.criar).
+-- Este arquivo serve para usuários criados ANTES disso existir.
+-- Mesma lista de src/models/categoria.model.js (CATEGORIAS_PADRAO) — manter em sincronia.
+--
+-- Uso:  psql "<DATABASE_URL>" -f backend/seed.sql
+--
+
+INSERT INTO categoria (id_user, nome, tipo)
+SELECT u.id_user, v.nome, v.tipo
+FROM usuario u
+CROSS JOIN (VALUES
+  -- ENTRADA
+  ('Salário',            'ENTRADA'),
+  ('Freelance',          'ENTRADA'),
+  ('Dividendos',         'ENTRADA'),
+  ('Aluguel recebido',   'ENTRADA'),
+  ('Rendimento',         'ENTRADA'),
+  ('Outros (entrada)',   'ENTRADA'),
+  -- SAIDA_FIXA
+  ('Luz',                'SAIDA_FIXA'),
+  ('Água',               'SAIDA_FIXA'),
+  ('Internet',           'SAIDA_FIXA'),
+  ('Aluguel',            'SAIDA_FIXA'),
+  ('Supermercado',       'SAIDA_FIXA'),
+  ('Matrícula',          'SAIDA_FIXA'),
+  ('Plano de saúde',     'SAIDA_FIXA'),
+  ('Combustível',        'SAIDA_FIXA'),
+  ('Outros (fixo)',      'SAIDA_FIXA'),
+  -- SAIDA_VARIAVEL
+  ('Lazer',              'SAIDA_VARIAVEL'),
+  ('Restaurante',        'SAIDA_VARIAVEL'),
+  ('Roupas',             'SAIDA_VARIAVEL'),
+  ('Viagem',             'SAIDA_VARIAVEL'),
+  ('Farmácia',           'SAIDA_VARIAVEL'),
+  ('Beleza',             'SAIDA_VARIAVEL'),
+  ('Delivery',           'SAIDA_VARIAVEL'),
+  ('Assinatura',         'SAIDA_VARIAVEL'),
+  ('Presente',           'SAIDA_VARIAVEL'),
+  ('Outros (variável)',  'SAIDA_VARIAVEL')
+) AS v(nome, tipo)
+WHERE NOT EXISTS (
+  SELECT 1 FROM categoria c
+  WHERE c.id_user = u.id_user AND c.nome = v.nome AND c.tipo = v.tipo
+);
+
+-- Resumo do que ficou no banco
+SELECT u.id_user, p.nome AS usuario, COUNT(c.id_categoria) AS categorias
+FROM usuario u
+JOIN pessoa p ON p.id_pessoa = u.id_pessoa
+LEFT JOIN categoria c ON c.id_user = u.id_user
+GROUP BY u.id_user, p.nome
+ORDER BY u.id_user;

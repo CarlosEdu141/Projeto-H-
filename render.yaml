@@ -42,6 +42,6 @@ services:
         source: /*
         destination: /index.html
     envVars:
-      # URL pública da API (ex.: https://hydra-api.onrender.com) — o Render pergunta ao criar o Blueprint
+      # URL pública da API (https://hydra-api-u39t.onrender.com) — definida no painel, não sincroniza daqui
       - key: VITE_API_URL
         sync: false

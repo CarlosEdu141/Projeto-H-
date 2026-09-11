@@ -34,11 +34,6 @@ const LABEL_PAGAMENTO = {
   DEBITO:   "Débito",
   CREDITO:  "Crédito",
 };
-const CAT_PADRAO = {
-  ENTRADA:        ["Salário","Freelance","Dividendos","Aluguel recebido","Rendimento","Outros (entrada)"],
-  SAIDA_FIXA:     ["Luz","Água","Internet","Aluguel","Supermercado","Matrícula","Plano de saúde","Combustível","Outros (fixo)"],
-  SAIDA_VARIAVEL: ["Lazer","Restaurante","Roupas","Viagem","Farmácia","Beleza","Delivery","Assinatura","Presente","Outros (variável)"],
-};
 
 const EMPTY_FORM = () => ({
   tipo:            "SAIDA_VARIAVEL",
@@ -79,12 +74,10 @@ export default function ModalLancamento({ onClose, onSaved, categorias, cartoes 
     return calcularPMT(parseFloat(form.valor), temJuros ? TAXA_JUROS_PADRAO : 0, parcelas);
   }, [parcelar, form.id_cartao, form.valor, parcelas, temJuros]);
 
-  const catOptions = useMemo(() => {
-    const fromApi = categorias.filter(c => c.tipo === form.tipo);
-    return fromApi.length > 0
-      ? fromApi.map(c => ({ label: c.nome, value: c.id_categoria }))
-      : CAT_PADRAO[form.tipo].map(n => ({ label: n, value: n }));
-  }, [categorias, form.tipo]);
+  const catOptions = useMemo(
+    () => categorias.filter(c => c.tipo === form.tipo).map(c => ({ label: c.nome, value: c.id_categoria })),
+    [categorias, form.tipo]
+  );
 
   const handle     = (field, val) => setForm(f => ({ ...f, [field]: val }));
   const handleTipo = (tipo)       => setForm(f => ({ ...f, tipo, id_categoria: "", meio_pagamento: "", id_cartao: "" }));
@@ -96,6 +89,7 @@ export default function ModalLancamento({ onClose, onSaved, categorias, cartoes 
 
   const handleSubmit = async () => {
     if (!form.valor || isNaN(parseFloat(form.valor))) { setErro("Informe um valor válido."); return; }
+    if (!form.id_categoria)                            { setErro("Selecione uma categoria."); return; }
     if (!form.data_lancamento)                         { setErro("Informe a data."); return; }
     if (form.meio_pagamento === "CREDITO" && !form.id_cartao) { setErro("Selecione um cartão."); return; }
 
@@ -103,7 +97,7 @@ export default function ModalLancamento({ onClose, onSaved, categorias, cartoes 
     try {
       const body = {
         tipo:            form.tipo,
-        id_categoria:    form.id_categoria || catOptions[0]?.value || null,
+        id_categoria:    form.id_categoria,
         descricao:       form.descricao,
         valor:           parseFloat(form.valor),
         data_lancamento: form.data_lancamento,
@@ -115,10 +109,16 @@ export default function ModalLancamento({ onClose, onSaved, categorias, cartoes 
       const r = await fetch(`${API}/lancamentos`, {
         method: "POST", headers: authHeaders(), body: JSON.stringify(body),
       });
-      if (!r.ok) throw new Error("erro");
+      if (!r.ok) {
+        const body = await r.json().catch(() => ({}));
+        throw new Error(body.erro || body.mensagem || `Erro ${r.status} ao salvar.`);
+      }
       await onSaved();
       onClose();
-    } catch { setErro("Erro ao salvar. Tente novamente."); }
+    } catch (err) {
+      // TypeError = sem resposta do servidor; qualquer outro traz a mensagem da API
+      setErro(err instanceof TypeError ? "Sem conexão com o servidor. Tente novamente." : err.message);
+    }
     finally  { setSaving(false); }
   };
 

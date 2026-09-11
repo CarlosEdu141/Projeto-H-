@@ -69,11 +69,6 @@ const PIE_COLORS = [
   "#ffd700", "#4dffb4", "#ff6b35", "#00b4d8", "#ff4dff", "#7ec8e3",
 ];
 
-const CAT_PADRAO = {
-  ENTRADA:        ["Salário","Freelance","Dividendos","Aluguel recebido","Rendimento","Outros (entrada)"],
-  SAIDA_FIXA:     ["Luz","Água","Internet","Aluguel","Supermercado","Matrícula","Plano de saúde","Combustível","Outros (fixo)"],
-  SAIDA_VARIAVEL: ["Lazer","Restaurante","Roupas","Viagem","Farmácia","Beleza","Delivery","Assinatura","Presente","Outros (variável)"],
-};
 
 // ── Tooltip pizza ────────────────────────────────────────────────────────────
 function CustomTooltipPizza({ active, payload, total }) {
@@ -356,12 +351,10 @@ function ModalEditar({ lancamento, categorias, onClose, onSaved }) {
   const cor         = COR_TIPO[lancamento.tipo] || "#888";
   const ehParcelado = lancamento.total_parcelas > 1 && lancamento.grupo_parcelas;
 
-  const catOptions = useMemo(() => {
-    const fromApi = categorias.filter(c => c.tipo === lancamento.tipo);
-    return fromApi.length > 0
-      ? fromApi.map(c => ({ label: c.nome, value: c.id_categoria }))
-      : CAT_PADRAO[lancamento.tipo]?.map(n => ({ label: n, value: n })) || [];
-  }, [categorias, lancamento.tipo]);
+  const catOptions = useMemo(
+    () => categorias.filter(c => c.tipo === lancamento.tipo).map(c => ({ label: c.nome, value: c.id_categoria })),
+    [categorias, lancamento.tipo]
+  );
 
   const [form,          setForm]          = useState({
     descricao:       lancamento.descricao       || "",
@@ -383,6 +376,7 @@ function ModalEditar({ lancamento, categorias, onClose, onSaved }) {
 
   const iniciarSalvar = () => {
     if (!form.valor || isNaN(parseFloat(form.valor))) { setErro("Informe um valor válido."); return; }
+    if (!form.id_categoria)                            { setErro("Selecione uma categoria."); return; }
     if (ehParcelado) { setMostraConfirm(true); return; }
     salvar(false);
   };
@@ -397,10 +391,15 @@ function ModalEditar({ lancamento, categorias, onClose, onSaved }) {
         method: "PUT", headers: authHeaders(),
         body: JSON.stringify({ ...form, valor: parseFloat(form.valor), tipo: lancamento.tipo }),
       });
-      if (!r.ok) throw new Error("erro");
+      if (!r.ok) {
+        const body = await r.json().catch(() => ({}));
+        throw new Error(body.erro || body.mensagem || `Erro ${r.status} ao salvar.`);
+      }
       await onSaved();
       onClose();
-    } catch { setErro("Erro ao salvar. Tente novamente."); }
+    } catch (err) {
+      setErro(err instanceof TypeError ? "Sem conexão com o servidor. Tente novamente." : err.message);
+    }
     finally  { setSaving(false); }
   };
 
