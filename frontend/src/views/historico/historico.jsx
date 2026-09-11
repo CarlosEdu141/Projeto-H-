@@ -10,6 +10,11 @@ import {
   PieChart, Pie, Cell,
 } from "recharts";
 import ModalLancamento from "../../assets/ModalLancamento";
+import BottomSheet from "../../assets/BottomSheet";
+import SwipeRow from "../../assets/SwipeRow";
+import useIsMobile from "../../hooks/useIsMobile";
+import useProgress from "../../hooks/useProgress";
+import "../../assets/mobile.css";
 import "./historico.css";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:3333";
@@ -32,6 +37,8 @@ const formatData = (d) =>
 
 const NOMES_MES = ["Jan","Fev","Mar","Abr","Mai","Jun",
                    "Jul","Ago","Set","Out","Nov","Dez"];
+// "setembro de 2026" → "Setembro de 2026"
+const capitalizar = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
 const COR_TIPO = {
   ENTRADA:        "#A2FF01",
@@ -43,6 +50,11 @@ const LABEL_TIPO = {
   ENTRADA:        "Entrada",
   SAIDA_FIXA:     "Saída Fixa",
   SAIDA_VARIAVEL: "Saída Variável",
+};
+const LABEL_TIPO_CURTO = {
+  ENTRADA:        "ENTRADA",
+  SAIDA_FIXA:     "FIXA",
+  SAIDA_VARIAVEL: "VARIÁVEL",
 };
 
 const LABEL_PAGAMENTO = {
@@ -340,6 +352,7 @@ function GraficoComparativo({ lancamentos, onOutrosGraficos }) {
 
 // ── Modal de Edição ───────────────────────────────────────────────────────────
 function ModalEditar({ lancamento, categorias, onClose, onSaved }) {
+  const isMobile    = useIsMobile();
   const cor         = COR_TIPO[lancamento.tipo] || "#888";
   const ehParcelado = lancamento.total_parcelas > 1 && lancamento.grupo_parcelas;
 
@@ -390,6 +403,100 @@ function ModalEditar({ lancamento, categorias, onClose, onSaved }) {
     } catch { setErro("Erro ao salvar. Tente novamente."); }
     finally  { setSaving(false); }
   };
+
+  // ── Mobile: bottom-sheet (mesma lógica e mesmos campos) ──
+  if (isMobile) {
+    const chip = (on) => (on
+      ? { background: `${cor}1f`, borderColor: `${cor}88`, color: cor }
+      : undefined);
+    const titulo = (
+      <div className="hist-mob-editar__badges">
+        <span className="mob-tag" style={{ color: cor, background: `${cor}18` }}>
+          {LABEL_TIPO[lancamento.tipo] || lancamento.tipo}
+        </span>
+        {lancamento.total_parcelas > 1 && (
+          <span className="mob-tag hist-mob-editar__parcela">
+            parcela {lancamento.parcela_atual}/{lancamento.total_parcelas}
+          </span>
+        )}
+      </div>
+    );
+    return (
+      <BottomSheet eyebrow="Editar lançamento" title={titulo} onClose={onClose}>
+        {/* Valor em destaque */}
+        <div className="sheet__amount">
+          <span className="sheet__amount-prefix" style={{ color: cor }}>R$</span>
+          <input type="number" inputMode="decimal" placeholder="0,00"
+            value={form.valor} onChange={e => handle("valor", e.target.value)}
+            style={{ color: cor, width: `${Math.max(4, String(form.valor).length + 1)}ch` }} />
+        </div>
+
+        <div className="sheet__fields">
+          <label className="sheet-field">
+            <span>Data</span>
+            <input type="date" value={form.data_lancamento}
+              onChange={e => handle("data_lancamento", e.target.value)} />
+          </label>
+
+          {lancamento.tipo !== "ENTRADA" && (
+            <div className="sheet-field">
+              <span>Status</span>
+              <div style={{ display: "flex", gap: 6 }}>
+                {["PAGO", "PENDENTE"].map(st => (
+                  <button key={st} className="sheet__chip" style={chip(form.status === st)}
+                    onClick={() => handle("status", st)}>
+                    {st}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <label className="sheet-field">
+            <span>Categoria</span>
+            <select value={form.id_categoria} onChange={e => handle("id_categoria", e.target.value)}>
+              <option value="">Selecionar...</option>
+              {catOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+            </select>
+          </label>
+
+          <label className="sheet-field">
+            <span>Descrição</span>
+            <input type="text" placeholder="Opcional" value={form.descricao}
+              onChange={e => handle("descricao", e.target.value)} />
+          </label>
+        </div>
+
+        {!mostraConfirm && erro && <div className="sheet__erro">{erro}</div>}
+
+        {mostraConfirm ? (
+          <div className="sheet__confirm">
+            <p className="hist-mob-editar__confirm-msg">
+              Esta é a parcela <strong>{lancamento.parcela_atual}/{lancamento.total_parcelas}</strong>.
+              Deseja aplicar as alterações às demais parcelas do grupo?
+            </p>
+            <button className="sheet__save"
+              style={{ background: cor, boxShadow: `0 10px 30px ${cor}55` }}
+              onClick={() => salvar(true)} disabled={saving}>
+              {saving ? "Salvando..." : "Todas as parcelas"}
+            </button>
+            <button className="sheet__save sheet__save--ghost" onClick={() => salvar(false)} disabled={saving}>
+              Só esta
+            </button>
+            <button className="sheet__save sheet__save--ghost" onClick={() => setMostraConfirm(false)}>
+              Voltar
+            </button>
+          </div>
+        ) : (
+          <button className="sheet__save"
+            style={{ background: cor, boxShadow: `0 10px 30px ${cor}55` }}
+            onClick={iniciarSalvar} disabled={saving}>
+            {saving ? "Salvando..." : "Salvar alterações"}
+          </button>
+        )}
+      </BottomSheet>
+    );
+  }
 
   return (
     <div className="modal-overlay" onClick={e => e.target === e.currentTarget && onClose()}>
@@ -491,9 +598,218 @@ function ModalEditar({ lancamento, categorias, onClose, onSaved }) {
   );
 }
 
+// ── HistoricoMobile ───────────────────────────────────────────────────────────
+// Versão ≤767px. Recebe os lançamentos já carregados pelo Historico — não faz fetch.
+function HistoricoMobile({ lancamentos, onEditar, onExcluir, onExportarPDF }) {
+  const [filtro,    setFiltro]    = useState("TODOS");
+  const [offsetMes, setOffsetMes] = useState(0);   // 0 = mês atual
+  const [openId,    setOpenId]    = useState(null);
+  const [selMes,    setSelMes]    = useState(5);
+  const [toast,     setToast]     = useState(null);
+  const p = useProgress([offsetMes, filtro]);
+
+  const hoje = new Date();
+  const ref  = new Date(hoje.getFullYear(), hoje.getMonth() - offsetMes, 1);
+
+  const doMes = useMemo(() => lancamentos.filter((l) => {
+    const d = new Date(l.data_competencia || l.dt_criacao);
+    return d.getMonth() === ref.getMonth() && d.getFullYear() === ref.getFullYear();
+  }), [lancamentos, offsetMes]);
+
+  const entradas = doMes.filter((l) => l.tipo === "ENTRADA").reduce((s, l) => s + Number(l.valor), 0);
+  const saidas   = doMes.filter((l) => l.tipo !== "ENTRADA").reduce((s, l) => s + Number(l.valor), 0);
+
+  const filtrados = useMemo(
+    () => doMes
+      .filter((l) => filtro === "TODOS" || l.tipo === filtro)
+      .sort((a, b) => new Date(b.data_competencia || b.dt_criacao) - new Date(a.data_competencia || a.dt_criacao)),
+    [doMes, filtro]
+  );
+
+  // agrupa por dia
+  const grupos = useMemo(() => {
+    const out = [];
+    filtrados.forEach((l) => {
+      const d   = new Date(l.data_competencia || l.dt_criacao);
+      const key = d.toLocaleDateString("pt-BR");
+      let g = out.find((x) => x.key === key);
+      if (!g) {
+        const diff  = Math.round((new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 86400000);
+        const label = diff === 0 ? `Hoje · ${key.slice(0, 5)}` : diff === 1 ? `Ontem · ${key.slice(0, 5)}` : key;
+        g = { key, label, sum: 0, items: [] };
+        out.push(g);
+      }
+      g.sum += l.tipo === "ENTRADA" ? Number(l.valor) : -Number(l.valor);
+      g.items.push(l);
+    });
+    return out;
+  }, [filtrados]);
+
+  // comparativo 6 meses
+  const comp = useMemo(() => {
+    const arr = [];
+    for (let i = 5; i >= 0; i--) {
+      const d   = new Date(hoje.getFullYear(), hoje.getMonth() - i, 1);
+      const mes = lancamentos.filter((l) => {
+        const ld = new Date(l.data_competencia || l.dt_criacao);
+        return ld.getMonth() === d.getMonth() && ld.getFullYear() === d.getFullYear();
+      });
+      const sum = (t) => mes.filter((l) => l.tipo === t).reduce((s, l) => s + Number(l.valor), 0);
+      arr.push({ label: NOMES_MES[d.getMonth()], e: sum("ENTRADA"), f: sum("SAIDA_FIXA"), v: sum("SAIDA_VARIAVEL") });
+    }
+    return arr;
+  }, [lancamentos]);
+  const maxC     = Math.max(1, ...comp.flatMap((m) => [m.e, m.f, m.v]));
+  const sel      = comp[selMes] || comp[comp.length - 1] || { label: "—", e: 0, f: 0, v: 0 };
+  const selSaldo = sel.e - sel.f - sel.v;
+
+  const filtros = [
+    ["TODOS",          "Todos",     "#fff"],
+    ["ENTRADA",        "Entradas",  COR_TIPO.ENTRADA],
+    ["SAIDA_FIXA",     "Fixas",     COR_TIPO.SAIDA_FIXA],
+    ["SAIDA_VARIAVEL", "Variáveis", COR_TIPO.SAIDA_VARIAVEL],
+  ];
+
+  const excluir = (l) => {
+    onExcluir(l);
+    setToast("Lançamento excluído");
+    setTimeout(() => setToast(null), 3500);
+  };
+
+  return (
+    <div className="mob-page">
+      <div className="mob-page__glow" />
+
+      <header className="hist-mob-header mob-anim">
+        <div>
+          <div className="mob-eyebrow" style={{ marginBottom: 6 }}>Todos os lançamentos</div>
+          <h1 className="mob-h1">Histórico</h1>
+        </div>
+        <button className="mob-iconbtn hist-mob-pdf" onClick={onExportarPDF} aria-label="Exportar PDF">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" />
+          </svg>
+        </button>
+      </header>
+
+      {/* Seletor de mês */}
+      <div className="hist-mob-mes mob-anim">
+        <button onClick={() => setOffsetMes((o) => o + 1)} aria-label="Mês anterior">‹</button>
+        <div>
+          <div className="hist-mob-mes__label">
+            {capitalizar(ref.toLocaleDateString("pt-BR", { month: "long", year: "numeric" }))}
+          </div>
+          <div className="hist-mob-mes__count">{doMes.length} lançamentos</div>
+        </div>
+        <button onClick={() => setOffsetMes((o) => Math.max(0, o - 1))} aria-label="Mês seguinte">›</button>
+      </div>
+
+      <div className="hist-mob-mini mob-anim">
+        <div className="hist-mob-mini__box"><div className="mob-kpi__label">Entradas</div><div className="hist-mob-mini__val" style={{ color: COR_TIPO.ENTRADA }}>{formatBRL(entradas * p)}</div></div>
+        <div className="hist-mob-mini__box"><div className="mob-kpi__label">Saídas</div><div className="hist-mob-mini__val" style={{ color: "#ff6b6b" }}>{formatBRL(saidas * p)}</div></div>
+        <div className="hist-mob-mini__box hist-mob-mini__box--accent"><div className="mob-kpi__label" style={{ color: "#8ea86a" }}>Saldo</div><div className="hist-mob-mini__val">{formatBRL((entradas - saidas) * p)}</div></div>
+      </div>
+
+      {/* Comparativo 6 meses */}
+      <section className="mob-panel mob-anim">
+        <div className="mob-panel__head" style={{ marginBottom: 6 }}>
+          <div className="mob-panel__title">Comparativo · 6 meses</div>
+          <div className="mob-panel__note">
+            Saldo <strong style={{ color: selSaldo >= 0 ? COR_TIPO.ENTRADA : COR_TIPO.SAIDA_FIXA, fontWeight: 700 }}>
+              {(selSaldo >= 0 ? "+" : "-") + formatBRL(Math.abs(selSaldo))}
+            </strong>
+          </div>
+        </div>
+        <div className="hist-mob-chart__sel">
+          {sel.label} · <span style={{ color: COR_TIPO.ENTRADA }}>{formatBRL(sel.e)}</span> ·{" "}
+          <span style={{ color: COR_TIPO.SAIDA_FIXA }}>{formatBRL(sel.f)}</span> ·{" "}
+          <span style={{ color: COR_TIPO.SAIDA_VARIAVEL }}>{formatBRL(sel.v)}</span>
+        </div>
+        <div className="hist-mob-chart">
+          {comp.map((m, i) => (
+            <button key={m.label + i} className={`hist-mob-chart__col${i === selMes ? " hist-mob-chart__col--on" : ""}`} onClick={() => setSelMes(i)}>
+              <div className="hist-mob-chart__bar" style={{ background: COR_TIPO.ENTRADA,        height: `${(m.e / maxC) * 100 * p}%` }} />
+              <div className="hist-mob-chart__bar" style={{ background: COR_TIPO.SAIDA_FIXA,     height: `${(m.f / maxC) * 100 * p}%` }} />
+              <div className="hist-mob-chart__bar" style={{ background: COR_TIPO.SAIDA_VARIAVEL, height: `${(m.v / maxC) * 100 * p}%` }} />
+            </button>
+          ))}
+        </div>
+        <div className="hist-mob-chart__labels">
+          {comp.map((m, i) => <span key={m.label + i} className={i === selMes ? "on" : ""}>{m.label}</span>)}
+        </div>
+      </section>
+
+      {/* Filtros */}
+      <div className="hist-mob-filters mob-anim">
+        {filtros.map(([k, label, c]) => {
+          const on = filtro === k;
+          return (
+            <button key={k} className="mob-chip" onClick={() => { setFiltro(k); setOpenId(null); }}
+              style={on ? { background: `${c}1f`, borderColor: `${c}88`, color: c } : undefined}>
+              {label}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Lista agrupada por dia, com swipe */}
+      {grupos.length === 0 ? (
+        <div className="hist-mob-empty">Nenhum lançamento neste filtro</div>
+      ) : grupos.map((g) => (
+        <div className="hist-mob-day mob-anim" key={g.key}>
+          <div className="hist-mob-day__head">
+            <div className="hist-mob-day__label">{g.label}</div>
+            <div className="hist-mob-day__total">{(g.sum >= 0 ? "+" : "-") + formatBRL(Math.abs(g.sum))}</div>
+          </div>
+          <div className="hist-mob-day__list">
+            {g.items.map((l) => {
+              const cor    = COR_TIPO[l.tipo] || "#888";
+              const id     = l.id_lancamento || l._localId;
+              const v      = l.tipo === "ENTRADA" ? Number(l.valor) : -Number(l.valor);
+              const status = l.status || "PENDENTE";
+              return (
+                <SwipeRow key={id}
+                  open={openId === id}
+                  onOpen={() => setOpenId(id)}
+                  onClose={() => setOpenId(null)}
+                  onEditar={() => onEditar(l)}
+                  onExcluir={() => excluir(l)}
+                >
+                  <div className="mob-avatar" style={{ background: `${cor}18`, border: `1px solid ${cor}44`, color: cor }}>
+                    {(l.categoria_nome || "—")[0]}
+                  </div>
+                  <div className="mob-row__body">
+                    <div className="mob-row__desc">{l.descricao || l.categoria_nome || "—"}</div>
+                    <div className="hist-mob-item__meta">
+                      <span className="mob-row__meta" style={{ marginTop: 0 }}>{l.categoria_nome || "—"}</span>
+                      <span className="mob-tag" style={{ color: cor, background: `${cor}18` }}>{LABEL_TIPO_CURTO[l.tipo] || l.tipo}</span>
+                      {l.total_parcelas > 1 && (
+                        <span className="mob-tag hist-mob-item__parcela">{l.parcela_atual}/{l.total_parcelas}x</span>
+                      )}
+                    </div>
+                  </div>
+                  <div style={{ textAlign: "right" }}>
+                    <div className="mob-row__val" style={{ color: cor }}>
+                      {(v >= 0 ? "+" : "-") + formatBRL(Math.abs(v))}
+                    </div>
+                    <div className="hist-mob-status" style={{ color: status === "PAGO" ? "#6b6b6b" : COR_TIPO.SAIDA_VARIAVEL }}>{status}</div>
+                  </div>
+                </SwipeRow>
+              );
+            })}
+          </div>
+        </div>
+      ))}
+
+      {toast && <div className="hist-mob-toast">{toast}</div>}
+    </div>
+  );
+}
+
 // ── Historico ─────────────────────────────────────────────────────────────────
 export default function Historico() {
   const navigate = useNavigate();
+  const isMobile = useIsMobile();
   const [lancamentos, setLancamentos] = useState([]);
   const [categorias,  setCategorias]  = useState([]);
   const [cartoes,     setCartoes]     = useState([]);
@@ -722,6 +1038,36 @@ export default function Historico() {
     const anoArq = anoFiltro === "TODOS" ? "todos" : anoFiltro;
     doc.save(`extrato_hydra_${mesArq}_${anoArq}.pdf`);
   };
+
+  // ── Mobile ──
+  if (isMobile) {
+    return (
+      <>
+        <HistoricoMobile
+          lancamentos={lancamentos}
+          onEditar={(l) => setLancamentoEditando(l)}
+          onExcluir={(l) => deletarLancamento(l.id_lancamento)}
+          onExportarPDF={gerarPDF}
+        />
+        {modalAberto && (
+          <ModalLancamento
+            categorias={categorias}
+            cartoes={cartoes}
+            onClose={() => setModalAberto(false)}
+            onSaved={carregar}
+          />
+        )}
+        {lancamentoEditando && (
+          <ModalEditar
+            lancamento={lancamentoEditando}
+            categorias={categorias}
+            onClose={() => setLancamentoEditando(null)}
+            onSaved={carregar}
+          />
+        )}
+      </>
+    );
+  }
 
   return (
     <div className="historico-page">

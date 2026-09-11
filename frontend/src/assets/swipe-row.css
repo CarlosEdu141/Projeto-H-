@@ -1,0 +1,42 @@
+/* =========================================
+   SWIPE ROW — linha com ações por arraste (mobile)
+========================================= */
+.swipe {
+  position: relative;
+  overflow: hidden;
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.swipe__actions {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.swipe__actions button {
+  width: 70px;
+  border: none;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.swipe__edit { background: rgba(162, 255, 1, 0.14); color: var(--mob-neon); }
+.swipe__del  { background: rgba(255, 77, 77, 0.18); color: var(--mob-red); }
+
+.swipe__front {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 16px;
+  background: #0f0f0f;
+  touch-action: pan-y;
+  user-select: none;
+  transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.swipe__front--drag { transition: none; }

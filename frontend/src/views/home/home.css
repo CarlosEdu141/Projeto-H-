@@ -1010,3 +1010,90 @@
   .donut-center__label { font-size: 11px; letter-spacing: 2px; }
   .donut-center__value { font-size: 16px !important; max-width: 120px; }
 }
+
+/* =========================================
+   HOME — MOBILE (HomeMobile)
+   Primitivos compartilhados em assets/mobile.css
+========================================= */
+.home-mob-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 26px;
+}
+
+.home-mob-top__id {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.home-mob-logo {
+  width: 40px;
+  height: 40px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(145deg, rgba(162, 255, 1, 0.18), rgba(162, 255, 1, 0.04));
+  border: 1px solid rgba(162, 255, 1, 0.35);
+  box-shadow: 0 0 18px rgba(162, 255, 1, 0.18);
+}
+
+.home-mob-logo img {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+}
+
+.home-mob-name {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.2px;
+}
+
+.home-mob-titulo { margin-bottom: 22px; }
+
+/* ── Top categorias (barras) ── */
+.home-mob-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.home-mob-bar__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 7px;
+}
+
+.home-mob-bar__left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.home-mob-bar__name {
+  font-size: 13px;
+  color: var(--mob-text);
+  font-weight: 500;
+}
+
+.home-mob-bar__val {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.home-mob-bar__track {
+  height: 5px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.06);
+  overflow: hidden;
+}
+
+.home-mob-bar__fill {
+  height: 100%;
+  border-radius: 5px;
+  transition: width 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+}

@@ -1,0 +1,392 @@
+/* =========================================
+   MOBILE — primitivos compartilhados (≤767px)
+   Página, cartão de destaque, KPIs, painéis, linhas.
+   Usado por Home, Histórico e Investimentos (versões *Mobile).
+   Tokens --mob-* estão em index.css.
+========================================= */
+@keyframes mob-float { 0%, 100% { transform: translate(-50%, 0); } 50% { transform: translate(-50%, -14px); } }
+@keyframes mob-in    { from { opacity: 0; transform: translateY(22px) scale(0.985); } to { opacity: 1; transform: none; } }
+@keyframes mob-shine { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+/* ── Página ── */
+.mob-page {
+  position: relative;
+  min-height: 100vh;
+  background: var(--mob-bg);
+  color: #fff;
+  font-family: 'Inter', system-ui, sans-serif;
+  padding: 22px 20px 130px;
+  overflow-x: hidden;
+}
+
+.mob-page * { box-sizing: border-box; }
+
+.mob-page__glow {
+  position: fixed;
+  top: -260px;
+  left: 50%;
+  width: 760px;
+  height: 560px;
+  pointer-events: none;
+  background: radial-gradient(ellipse, rgba(162, 255, 1, 0.10) 0%, transparent 62%);
+  animation: mob-float 9s ease-in-out infinite;
+}
+
+.mob-anim { animation: mob-in 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .mob-page * { animation: none !important; transition: none !important; }
+}
+
+/* ── Tipografia ── */
+.mob-eyebrow {
+  font-size: 10px;
+  letter-spacing: 2.4px;
+  text-transform: uppercase;
+  color: var(--mob-muted);
+  font-weight: 600;
+}
+
+.mob-h1 {
+  margin: 0;
+  font-size: 38px;
+  font-weight: 300;
+  letter-spacing: -1.6px;
+  line-height: 1;
+}
+
+.mob-iconbtn {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--mob-stroke);
+  color: #9a9a9a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.mob-link {
+  background: none;
+  border: none;
+  color: var(--mob-neon);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+  padding: 6px 0;
+  text-decoration: none;
+}
+
+/* ── Cartão de destaque (saldo / patrimônio) ── */
+.mob-card {
+  position: relative;
+  border-radius: 26px;
+  padding: 22px 24px;
+  overflow: hidden;
+  margin-bottom: 16px;
+  background: linear-gradient(135deg, #0e1408 0%, #090909 48%, #111 100%);
+  border: 1px solid rgba(162, 255, 1, 0.38);
+  box-shadow: 0 34px 60px rgba(0, 0, 0, 0.65), 0 0 44px rgba(162, 255, 1, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  transform-style: preserve-3d;
+  transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+  touch-action: none;
+}
+
+.mob-card--tilting { transition: transform 0.08s linear; }
+
+.mob-card__dots {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.5;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px);
+  background-size: 14px 14px;
+}
+
+.mob-card__shine {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(115deg, transparent 30%, rgba(162, 255, 1, 0.12) 45%, rgba(255, 255, 255, 0.10) 50%, transparent 66%);
+  background-size: 250% 100%;
+  animation: mob-shine 5.5s linear infinite;
+}
+
+.mob-card__orb {
+  position: absolute;
+  right: -30px;
+  bottom: -40px;
+  width: 180px;
+  height: 180px;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(circle, rgba(162, 255, 1, 0.22), transparent 65%);
+}
+
+.mob-card__row {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.mob-card__label {
+  font-size: 10px;
+  letter-spacing: 2.6px;
+  text-transform: uppercase;
+  color: #8ea86a;
+  font-weight: 600;
+}
+
+.mob-card__mark {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+  opacity: 0.9;
+  filter: drop-shadow(0 0 8px rgba(162, 255, 1, 0.5));
+}
+
+.mob-card__value {
+  position: relative;
+  margin-top: 26px;
+  font-size: 40px;
+  font-weight: 700;
+  letter-spacing: -1.8px;
+  color: var(--mob-neon);
+  text-shadow: 0 0 24px rgba(162, 255, 1, 0.35);
+  font-variant-numeric: tabular-nums;
+}
+
+.mob-card__foot {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  margin-top: 22px;
+}
+
+.mob-card__serial {
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: var(--mob-muted);
+  font-weight: 600;
+}
+
+.mob-pill {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(162, 255, 1, 0.12);
+  border: 1px solid rgba(162, 255, 1, 0.35);
+  color: var(--mob-neon);
+}
+
+.mob-pill--ghost {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.1);
+  color: #bdbdbd;
+  font-weight: 500;
+}
+
+/* ── KPIs ── */
+.mob-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.mob-kpi {
+  position: relative;
+  border-radius: 20px;
+  padding: 16px 14px 14px;
+  background: var(--mob-card);
+  border: 1px solid var(--mob-stroke);
+  box-shadow: var(--mob-shadow);
+  overflow: hidden;
+}
+
+.mob-kpi__bar {
+  position: absolute;
+  top: 0;
+  left: 16px;
+  right: 16px;
+  height: 2px;
+  border-radius: 2px;
+}
+
+.mob-kpi__label {
+  font-size: 9px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--mob-muted);
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+
+.mob-kpi__value {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.4px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.mob-kpi__sub {
+  font-size: 10px;
+  color: #666;
+  margin-top: 6px;
+}
+
+/* ── Painéis ── */
+.mob-panel {
+  border-radius: 22px;
+  padding: 20px;
+  background: var(--mob-card);
+  border: 1px solid var(--mob-stroke);
+  box-shadow: var(--mob-shadow);
+  margin-bottom: 16px;
+}
+
+.mob-panel__title {
+  font-size: 10px;
+  letter-spacing: 2.4px;
+  text-transform: uppercase;
+  color: var(--mob-muted);
+  font-weight: 600;
+}
+
+.mob-panel__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;          /* em telas estreitas a nota desce para a linha de baixo */
+  gap: 4px 10px;
+  margin-bottom: 16px;
+}
+
+.mob-panel__title { white-space: nowrap; }
+.mob-panel__note { font-size: 11px; color: #8a8a8a; white-space: nowrap; }
+.mob-panel__note strong { color: #fff; font-weight: 600; }
+
+/* ── Rosca + legenda ── */
+.mob-donut {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.mob-donut__legend {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.mob-legend-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.mob-legend-row__name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: #bdbdbd;
+}
+
+.mob-legend-row__val {
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.mob-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+/* ── Etiquetas e chips ── */
+.mob-tag {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  padding: 2px 6px;
+  border-radius: 5px;
+}
+
+.mob-chip {
+  flex-shrink: 0;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--mob-stroke);
+  color: #8a8a8a;
+  transition: all 0.25s;
+}
+
+/* ── Linhas de lançamento / ativo ── */
+.mob-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.mob-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.mob-row__body { flex: 1; min-width: 0; }
+
+.mob-row__desc {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--mob-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mob-row__meta {
+  font-size: 11px;
+  color: var(--mob-muted);
+  margin-top: 2px;
+}
+
+.mob-row__val {
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.mob-empty {
+  color: #555;
+  font-size: 13px;
+  margin: 0;
+}

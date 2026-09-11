@@ -1,0 +1,260 @@
+/* =========================================
+   BOTTOM SHEET — painel de formulário (mobile)
+   Casca (.sheet, .sheet__head…) + campos (.sheet-field, .sheet__chip…)
+   usados por ModalLancamento e ModalEditar.
+========================================= */
+@keyframes sheet-up   { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes sheet-fade { from { opacity: 0; } to { opacity: 1; } }
+
+.sheet-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(6px);
+  z-index: 120;
+  animation: sheet-fade 0.25s both;
+}
+
+.sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 121;
+  max-height: 92vh;
+  overflow-y: auto;
+  border-radius: 28px 28px 0 0;
+  padding: 14px 20px 44px;
+  background: linear-gradient(180deg, #141414, #0c0c0c);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: none;
+  box-shadow: 0 -30px 60px rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font-family: 'Inter', system-ui, sans-serif;
+  animation: sheet-up 0.45s cubic-bezier(0.2, 0.9, 0.2, 1) both;
+}
+
+.sheet * { box-sizing: border-box; }
+
+.sheet__grab {
+  width: 40px;
+  height: 4px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.14);
+  margin: 0 auto 18px;
+}
+
+.sheet__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 18px;
+}
+
+.sheet__eyebrow {
+  font-size: 10px;
+  letter-spacing: 2.4px;
+  text-transform: uppercase;
+  color: var(--mob-muted);
+  font-weight: 600;
+}
+
+.sheet__title {
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.4px;
+  margin-top: 4px;
+}
+
+.sheet__close {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--mob-stroke);
+  color: #9a9a9a;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+/* ── Seletor de tipo (3 colunas) ── */
+.sheet__tipos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 22px;
+}
+
+.sheet__tipos button {
+  height: 40px;
+  border-radius: 13px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--mob-stroke);
+  color: #8a8a8a;
+  transition: all 0.25s;
+}
+
+/* ── Valor em destaque ── */
+.sheet__amount {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: 22px;
+}
+
+.sheet__amount-prefix {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.5px;
+}
+
+.sheet__amount input {
+  background: none;
+  border: none;
+  outline: none;
+  font-family: inherit;
+  font-size: 44px;
+  font-weight: 700;
+  letter-spacing: -2px;
+  max-width: 80%;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+  color: inherit;
+}
+
+.sheet__amount input::placeholder { color: rgba(255, 255, 255, 0.18); }
+.sheet__amount input::-webkit-outer-spin-button,
+.sheet__amount input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+/* ── Campos em linha (label à esquerda, valor à direita) ── */
+.sheet__fields {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sheet-field {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: 50px;
+  padding: 0 16px;
+  border-radius: 15px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--mob-stroke);
+  color: #9a9a9a;
+  font-size: 13px;
+  width: 100%;
+}
+
+.sheet-field > span:first-child { flex-shrink: 0; color: #9a9a9a; }
+
+.sheet-field input,
+.sheet-field select {
+  background: none;
+  border: none;
+  outline: none;
+  color: #eee;
+  font-family: inherit;
+  font-size: 16px;
+  text-align: right;
+  width: 60%;
+  min-width: 0;
+  color-scheme: dark;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.sheet-field select { direction: rtl; }
+.sheet-field select option { direction: ltr; background: #141414; color: #eee; }
+.sheet-field input[type=date] { text-align: right; }
+.sheet-field input[type=date]::-webkit-calendar-picker-indicator { opacity: 0.5; margin-left: 6px; }
+.sheet-field input::placeholder { color: #555; }
+
+.sheet-field--check input[type=checkbox] {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--mob-neon);
+  -webkit-appearance: checkbox;
+  appearance: checkbox;
+}
+
+/* ── Chips (forma de pagamento, status, parcelar) ── */
+.sheet__chips {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px 0;
+}
+.sheet__chips::-webkit-scrollbar { display: none; }
+.sheet__chips .sheet__chip { flex: 1; min-width: 0; padding: 0 10px; }
+
+.sheet__chip {
+  flex-shrink: 0;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--mob-stroke);
+  color: #8a8a8a;
+  transition: all 0.25s;
+}
+
+/* ── Avisos ── */
+.sheet__hint { font-size: 11px; color: #6b6b6b; margin: 0; }
+
+.sheet__erro {
+  margin-top: 14px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-size: 12px;
+  color: var(--mob-red);
+  background: rgba(255, 77, 77, 0.1);
+  border: 1px solid rgba(255, 77, 77, 0.3);
+}
+
+/* ── Ações ── */
+.sheet__save {
+  width: 100%;
+  height: 54px;
+  border-radius: 17px;
+  border: none;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  color: #000;
+  margin-top: 18px;
+  transition: transform 0.2s, opacity 0.2s;
+}
+.sheet__save:active   { transform: scale(0.98); }
+.sheet__save:disabled { opacity: 0.6; }
+
+.sheet__save--ghost {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--mob-stroke);
+  color: #bdbdbd;
+  margin-top: 10px;
+  height: 48px;
+  box-shadow: none;
+}
+
+.sheet__confirm {
+  margin-top: 18px;
+  padding: 16px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--mob-stroke);
+}
+.sheet__confirm .sheet__save        { margin-top: 14px; }
+.sheet__confirm .sheet__save--ghost { margin-top: 10px; }

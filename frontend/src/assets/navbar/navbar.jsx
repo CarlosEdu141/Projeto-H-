@@ -1,36 +1,39 @@
-import { NavLink, useLocation } from "react-router-dom";
-import { useRef, useEffect } from "react";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
+import useIsMobile from "../../hooks/useIsMobile";
 import "./navbar.css";
+
+// Ícones da bottom nav (mobile)
+const Icone = ({ d }) => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">{d}</svg>
+);
+const ICONE_HOME     = <path d="M3 11l9-8 9 8v9a2 2 0 0 1-2 2h-4v-6H9v6H5a2 2 0 0 1-2-2z" />;
+const ICONE_HIST     = <><circle cx="12" cy="12" r="9" /><polyline points="12 7 12 12 15.5 14" /></>;
+const ICONE_INVEST   = <><polyline points="3 17 9 11 13 15 21 7" /><polyline points="15 7 21 7 21 13" /></>;
+const ICONE_PERFIL   = <><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7" /></>;
+
+// Posição (%) do centro de cada slot da bottom nav: home, histórico, FAB, invest., perfil
+const CENTRO_SLOT = { "/home": 10, "/historico": 30, "/investimentos": 70, "/perfil": 90 };
 
 export default function Navbar() {
   const location     = useLocation();
+  const navigate     = useNavigate();
+  const isMobile     = useIsMobile();
   const nome         = sessionStorage.getItem("nome") || "Usuário";
-  const navRef       = useRef(null);
-  const indicatorRef = useRef(null);
   const primeiroNome = nome.split(" ")[0];
   const inicial      = nome.charAt(0).toUpperCase();
 
-  // Dispara evento global — Home e Histórico escutam e abrem seus modais
+  // Centro do item ativo — a barrinha desliza até ele (a nav é persistente entre rotas)
+  const centroAtivo = CENTRO_SLOT[location.pathname] ?? CENTRO_SLOT["/home"];
+
+  // Home e Histórico escutam o evento e abrem o modal; nas demais telas vai para a Home já pedindo o modal
   const handleFab = () => {
-    window.dispatchEvent(new CustomEvent("openLancamentoModal"));
-  };
-
-  useEffect(() => {
-    const nav = navRef.current;
-    const indicator = indicatorRef.current;
-    if (!nav || !indicator) return;
-
-    const activeItem = nav.querySelector(".bottom-nav__item--active");
-    if (activeItem) {
-      const navRect  = nav.getBoundingClientRect();
-      const itemRect = activeItem.getBoundingClientRect();
-      indicator.style.left    = `${itemRect.left - navRect.left}px`;
-      indicator.style.width   = `${itemRect.width}px`;
-      indicator.style.opacity = "1";
+    if (["/home", "/historico"].includes(location.pathname)) {
+      window.dispatchEvent(new CustomEvent("openLancamentoModal"));
     } else {
-      indicator.style.opacity = "0";
+      navigate("/home", { state: { abrirModal: true } });
     }
-  }, [location.pathname]);
+  };
 
   const links = [
     { to: "/home",          label: "Home",          icon: "⬡" },
@@ -77,55 +80,37 @@ export default function Navbar() {
       </nav>
 
       {/* ── Bottom nav mobile ── */}
-      <nav className="bottom-nav d-flex d-md-none" ref={navRef}>
-        <div className="bottom-nav__indicator" ref={indicatorRef} />
-        {/* Link Home */}
-        <NavLink to="/home"
-          className={({ isActive }) =>
-            `bottom-nav__item${isActive ? " bottom-nav__item--active" : ""}`
-          }
-        >
-          <span className="bottom-nav__icon">⬡</span>
-          <span className="bottom-nav__label">Home</span>
-        </NavLink>
+      {isMobile && (
+        <nav className="bottom-nav">
+          <div className="bottom-nav__bar">
+            <div className="bottom-nav__indicator" style={{ left: `calc(${centroAtivo}% - 14px)` }} />
 
-        {/* Link Histórico */}
-        <NavLink to="/historico"
-          className={({ isActive }) =>
-            `bottom-nav__item${isActive ? " bottom-nav__item--active" : ""}`
-          }
-        >
-          <span className="bottom-nav__icon">↺</span>
-          <span className="bottom-nav__label">Histórico</span>
-        </NavLink>
+            <NavLink to="/home" className={({ isActive }) => `bottom-nav__item${isActive ? " bottom-nav__item--active" : ""}`}>
+              <Icone d={ICONE_HOME} /><span className="bottom-nav__label">Home</span>
+            </NavLink>
+            <NavLink to="/historico" className={({ isActive }) => `bottom-nav__item${isActive ? " bottom-nav__item--active" : ""}`}>
+              <Icone d={ICONE_HIST} /><span className="bottom-nav__label">Histórico</span>
+            </NavLink>
 
-        {/* FAB centralizado */}
-        <div className="bottom-nav__fab-wrap">
-          <button className="bottom-nav__fab" onClick={handleFab} aria-label="Novo lançamento">
-            +
-          </button>
-        </div>
+            {/* FAB centralizado */}
+            <div className="bottom-nav__fab-wrap">
+              <button className="bottom-nav__fab" onClick={handleFab} aria-label="Novo lançamento">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  strokeWidth="2.6" strokeLinecap="round" aria-hidden="true">
+                  <line x1="12" y1="4" x2="12" y2="20" /><line x1="4" y1="12" x2="20" y2="12" />
+                </svg>
+              </button>
+            </div>
 
-        {/* Link Investimentos */}
-        <NavLink to="/investimentos"
-          className={({ isActive }) =>
-            `bottom-nav__item${isActive ? " bottom-nav__item--active" : ""}`
-          }
-        >
-          <span className="bottom-nav__icon">◈</span>
-          <span className="bottom-nav__label">Investimentos</span>
-        </NavLink>
-
-        {/* Link Perfil */}
-        <NavLink to="/perfil"
-          className={({ isActive }) =>
-            `bottom-nav__item${isActive ? " bottom-nav__item--active" : ""}`
-          }
-        >
-          <span className="bottom-nav__icon">◉</span>
-          <span className="bottom-nav__label">Perfil</span>
-        </NavLink>
-      </nav>
+            <NavLink to="/investimentos" className={({ isActive }) => `bottom-nav__item${isActive ? " bottom-nav__item--active" : ""}`}>
+              <Icone d={ICONE_INVEST} /><span className="bottom-nav__label">Invest.</span>
+            </NavLink>
+            <NavLink to="/perfil" className={({ isActive }) => `bottom-nav__item${isActive ? " bottom-nav__item--active" : ""}`}>
+              <Icone d={ICONE_PERFIL} /><span className="bottom-nav__label">Perfil</span>
+            </NavLink>
+          </div>
+        </nav>
+      )}
     </>
   );
 }

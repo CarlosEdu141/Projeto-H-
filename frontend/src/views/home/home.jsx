@@ -1,7 +1,12 @@
 import { useState, useEffect, useMemo, Children } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation, Link } from "react-router-dom";
 import ModalLancamento from "../../assets/ModalLancamento";
 import CustomSelect from "../../assets/CustomSelect";
+import RingChart from "../../assets/RingChart";
+import useIsMobile from "../../hooks/useIsMobile";
+import useProgress from "../../hooks/useProgress";
+import useTilt from "../../hooks/useTilt";
+import "../../assets/mobile.css";
 import "./home.css";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:3333";
@@ -26,6 +31,8 @@ const FORM_CLASS = {
 };
 const formatBRL = (v) =>
   new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(v || 0);
+// "setembro de 2026" → "Setembro de 2026"
+const capitalizar = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const generateId = () => Math.random().toString(36).slice(2);
 const getToken = () => sessionStorage.getItem("token");
 const authHeaders = () => ({
@@ -428,9 +435,187 @@ function TableCard({ title, subtitle, total, tipo, loading, children }) {
   );
 }
 
+// ── HomeMobile ────────────────────────────────────────────────────────────────
+// Versão ≤767px. Recebe os totais já calculados pela Home — não faz fetch.
+function HomeMobile({
+  nome, totalEntradas, totalFixas, totalVariaveis,
+  qtdEntradas, qtdFixas, qtdVariaveis, topSaidas, recentes,
+}) {
+  const [privacy, setPrivacy] = useState(false);
+  const p    = useProgress([totalEntradas, totalFixas, totalVariaveis]);
+  const tilt = useTilt();
+
+  const totalSaidas = totalFixas + totalVariaveis;
+  const saldo       = totalEntradas - totalSaidas;
+  const pctSaude    = totalEntradas > 0 ? Math.round((saldo / totalEntradas) * 100 * p) : 0;
+  const fmt     = (v) => (privacy ? "R$ ••••" : formatBRL(v));
+  const fmtSign = (v) => (privacy ? "R$ ••••" : (v >= 0 ? "+" : "-") + formatBRL(Math.abs(v)));
+
+  const mesRef       = capitalizar(new Date().toLocaleDateString("pt-BR", { month: "long", year: "numeric" }));
+  const primeiroNome = String(nome).split(" ")[0];
+  const maxTop       = topSaidas[0]?.[1]?.val || 1;
+
+  const ultimos = useMemo(
+    () => [...recentes]
+      .sort((a, b) => new Date(b.data_competencia || b.dt_criacao) - new Date(a.data_competencia || a.dt_criacao))
+      .slice(0, 4),
+    [recentes]
+  );
+
+  const kpis = [
+    { label: "Entradas",  valor: totalEntradas,  cor: COR[TIPO.ENTRADA],        sub: `${qtdEntradas} fonte${qtdEntradas !== 1 ? "s" : ""}` },
+    { label: "Fixas",     valor: totalFixas,     cor: COR[TIPO.SAIDA_FIXA],     sub: `${qtdFixas} iten${qtdFixas !== 1 ? "s" : ""}` },
+    { label: "Variáveis", valor: totalVariaveis, cor: COR[TIPO.SAIDA_VARIAVEL], sub: `${qtdVariaveis} iten${qtdVariaveis !== 1 ? "s" : ""}` },
+  ];
+
+  return (
+    <div className="mob-page">
+      <div className="mob-page__glow" />
+
+      <header className="home-mob-top mob-anim">
+        <div className="home-mob-top__id">
+          <div className="home-mob-logo"><img src="/img/LogoHydra.png" alt="Hydra" /></div>
+          <div>
+            <div className="mob-eyebrow">Bem-vindo</div>
+            <div className="home-mob-name">{primeiroNome}</div>
+          </div>
+        </div>
+        <button className="mob-iconbtn" onClick={() => setPrivacy((v) => !v)} aria-label="Ocultar valores">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z" /><circle cx="12" cy="12" r="3" />
+          </svg>
+        </button>
+      </header>
+
+      <div className="home-mob-titulo mob-anim">
+        <div className="mob-eyebrow" style={{ marginBottom: 6 }}>Resumo do mês</div>
+        <h1 className="mob-h1">{mesRef}</h1>
+      </div>
+
+      {/* Cartão — saldo livre */}
+      <div {...tilt}>
+        <div className="mob-card__dots" />
+        <div className="mob-card__shine" />
+        <div className="mob-card__orb" />
+        <div className="mob-card__row">
+          <div className="mob-card__label">Saldo livre</div>
+          <img className="mob-card__mark" src="/img/LogoHydra.png" alt="" />
+        </div>
+        <div className="mob-card__value" style={{ color: saldo >= 0 ? COR.SALDO_POS : COR.SALDO_NEG }}>{fmt(saldo * p)}</div>
+        <div className="mob-card__foot">
+          <div style={{ display: "flex", gap: 8 }}>
+            <span className="mob-pill">{pctSaude}% da renda</span>
+            <span className="mob-pill mob-pill--ghost">{saldo >= 0 ? "saudável" : "negativo"}</span>
+          </div>
+          <div className="mob-card__serial">HYDRA</div>
+        </div>
+      </div>
+
+      {/* KPIs */}
+      <div className="mob-kpis mob-anim">
+        {kpis.map((k) => (
+          <div className="mob-kpi" key={k.label}>
+            <div className="mob-kpi__bar" style={{ background: k.cor, boxShadow: `0 0 12px ${k.cor}` }} />
+            <div className="mob-kpi__label">{k.label}</div>
+            <div className="mob-kpi__value" style={{ color: k.cor }}>{fmt(k.valor * p)}</div>
+            <div className="mob-kpi__sub">{k.sub}</div>
+          </div>
+        ))}
+      </div>
+
+      {/* Composição */}
+      <section className="mob-panel mob-anim">
+        <div className="mob-panel__head">
+          <div className="mob-panel__title">Composição</div>
+          <div className="mob-panel__note">Total saídas <strong>{fmt(totalSaidas * p)}</strong></div>
+        </div>
+        <div className="mob-donut">
+          <RingChart
+            base={totalEntradas || totalSaidas}
+            slices={[
+              { valor: totalFixas * p,          cor: COR[TIPO.SAIDA_FIXA] },
+              { valor: totalVariaveis * p,      cor: COR[TIPO.SAIDA_VARIAVEL] },
+              { valor: Math.max(0, saldo) * p,  cor: COR.SALDO_POS },
+            ]}
+            gap={6} label="Livre" valor={`${pctSaude}%`}
+          />
+          <div className="mob-donut__legend">
+            {[["Fixas", totalFixas, COR[TIPO.SAIDA_FIXA]], ["Variáveis", totalVariaveis, COR[TIPO.SAIDA_VARIAVEL]], ["Saldo", saldo, COR.SALDO_POS]].map(([n, v, c]) => (
+              <div className="mob-legend-row" key={n}>
+                <div className="mob-legend-row__name">
+                  <span className="mob-dot" style={{ background: c, boxShadow: `0 0 8px ${c}` }} />{n}
+                </div>
+                <span className="mob-legend-row__val" style={{ color: c }}>{fmt(v * p)}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Top categorias */}
+      <section className="mob-panel mob-anim">
+        <div className="mob-panel__title" style={{ marginBottom: 16 }}>Onde o dinheiro foi</div>
+        {topSaidas.length === 0 ? (
+          <p className="mob-empty">Nenhuma saída cadastrada</p>
+        ) : (
+          <div className="home-mob-bars">
+            {topSaidas.map(([cat, info]) => {
+              const cor = COR[info.tipo] || "#888";
+              return (
+                <div key={cat}>
+                  <div className="home-mob-bar__head">
+                    <div className="home-mob-bar__left">
+                      <span className="home-mob-bar__name">{cat}</span>
+                      <span className="mob-tag" style={{ color: cor, background: `${cor}18` }}>
+                        {info.tipo === TIPO.SAIDA_FIXA ? "FIXA" : "VAR"}
+                      </span>
+                    </div>
+                    <span className="home-mob-bar__val" style={{ color: cor }}>{fmt(info.val)}</span>
+                  </div>
+                  <div className="home-mob-bar__track">
+                    <div className="home-mob-bar__fill" style={{ width: `${(info.val / maxTop) * 100 * p}%`, background: cor, boxShadow: `0 0 10px ${cor}` }} />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      {/* Recentes */}
+      <section className="mob-panel mob-anim">
+        <div className="mob-panel__head" style={{ alignItems: "center", marginBottom: 12 }}>
+          <div className="mob-panel__title">Recentes</div>
+          <Link to="/historico" className="mob-link">Ver histórico →</Link>
+        </div>
+        {ultimos.map((l) => {
+          const cor = COR[l.tipo] || "#888";
+          const v   = l.tipo === TIPO.ENTRADA ? Number(l.valor) : -Number(l.valor);
+          return (
+            <div className="mob-row" key={l.id_lancamento || l._localId}>
+              <div className="mob-avatar" style={{ background: `${cor}18`, border: `1px solid ${cor}44`, color: cor }}>
+                {(l.categoria_nome || "—")[0]}
+              </div>
+              <div className="mob-row__body">
+                <div className="mob-row__desc">{l.descricao || l.categoria_nome || "—"}</div>
+                <div className="mob-row__meta">
+                  {l.categoria_nome || "—"} · {new Date(l.data_competencia || l.dt_criacao).toLocaleDateString("pt-BR")}
+                </div>
+              </div>
+              <div className="mob-row__val" style={{ color: cor }}>{fmtSign(v)}</div>
+            </div>
+          );
+        })}
+      </section>
+    </div>
+  );
+}
+
 // ── Home ──────────────────────────────────────────────────────────────────────
 export default function Home() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const isMobile = useIsMobile();
 
   const [lancamentos, setLancamentos] = useState([]);
   const [categorias,  setCategorias]  = useState([]);
@@ -479,6 +664,14 @@ export default function Home() {
     const handler = () => setModalAberto(true);
     window.addEventListener("openLancamentoModal", handler);
     return () => window.removeEventListener("openLancamentoModal", handler);
+  }, []);
+
+  // FAB da bottom nav em outra tela (ex.: Perfil) redireciona para cá pedindo o modal
+  useEffect(() => {
+    if (location.state?.abrirModal) {
+      setModalAberto(true);
+      navigate(location.pathname, { replace: true, state: null });
+    }
   }, []);
 
   const lancamentosMes = useMemo(() => lancamentos.filter((l) => {
@@ -570,6 +763,34 @@ export default function Home() {
       }
     }
   };
+
+  // ── Mobile ──
+  if (isMobile) {
+    return (
+      <>
+        {apiError && <div className="api-error-banner"><span>⚠️</span> {apiError}</div>}
+        <HomeMobile
+          nome={sessionStorage.getItem("nome") || "Usuário"}
+          totalEntradas={totalEntradas}
+          totalFixas={totalFixas}
+          totalVariaveis={totalVariaveis}
+          qtdEntradas={entradas.length}
+          qtdFixas={saidasFixas.length}
+          qtdVariaveis={saidasVariaveis.length}
+          topSaidas={topSaidas}
+          recentes={lancamentosMes}
+        />
+        {modalAberto && (
+          <ModalLancamento
+            categorias={categorias}
+            cartoes={cartoes}
+            onClose={() => setModalAberto(false)}
+            onSaved={recarregar}
+          />
+        )}
+      </>
+    );
+  }
 
   return (
     <div className="home-page">

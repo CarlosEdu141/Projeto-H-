@@ -1129,3 +1129,251 @@
   border-color: #ff4d4d;
   box-shadow: 0 0 12px #ff4d4d33;
 }
+/* =========================================
+   HISTÓRICO — MOBILE (HistoricoMobile / ModalEditar)
+   Primitivos compartilhados em assets/mobile.css
+========================================= */
+@keyframes hist-mob-toast { from { opacity: 0; transform: translate(-50%, 16px); } to { opacity: 1; transform: translate(-50%, 0); } }
+
+.hist-mob-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  margin-bottom: 20px;
+}
+
+.hist-mob-pdf {
+  background: rgba(255, 77, 77, 0.08);
+  border-color: rgba(255, 77, 77, 0.3);
+  color: var(--mob-red);
+}
+
+/* ── Seletor de mês ── */
+.hist-mob-mes {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-radius: 16px;
+  padding: 6px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--mob-stroke);
+  margin-bottom: 14px;
+}
+
+.hist-mob-mes button {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.04);
+  border: none;
+  color: #bdbdbd;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.hist-mob-mes__label {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.2px;
+  text-align: center;
+}
+
+.hist-mob-mes__count {
+  font-size: 10px;
+  color: var(--mob-muted);
+  margin-top: 1px;
+  text-align: center;
+}
+
+/* ── Mini KPIs ── */
+.hist-mob-mini {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.hist-mob-mini__box {
+  border-radius: 16px;
+  padding: 12px 14px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.hist-mob-mini__box--accent {
+  background: rgba(162, 255, 1, 0.06);
+  border-color: rgba(162, 255, 1, 0.25);
+}
+
+.hist-mob-mini__val {
+  font-size: 13px;
+  font-weight: 700;
+  margin-top: 6px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Comparativo 6 meses ── */
+.hist-mob-chart__sel {
+  font-size: 11px;
+  color: #6b6b6b;
+  margin-bottom: 14px;
+}
+
+.hist-mob-chart {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  align-items: end;
+  height: 120px;
+}
+
+.hist-mob-chart__col {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 3px;
+  height: 120px;
+  border: none;
+  border-radius: 10px;
+  padding: 6px 4px 0;
+  cursor: pointer;
+  background: transparent;
+  transition: background 0.25s;
+}
+
+.hist-mob-chart__col--on { background: rgba(162, 255, 1, 0.07); }
+
+.hist-mob-chart__bar {
+  width: 7px;
+  border-radius: 4px 4px 0 0;
+  transition: height 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.hist-mob-chart__labels {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.hist-mob-chart__labels span {
+  text-align: center;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  color: var(--mob-muted);
+}
+
+.hist-mob-chart__labels span.on { color: var(--mob-neon); }
+
+/* ── Filtros ── */
+.hist-mob-filters {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.hist-mob-filters::-webkit-scrollbar { display: none; }
+
+/* ── Lista por dia ── */
+.hist-mob-empty {
+  padding: 40px 20px;
+  text-align: center;
+  color: #555;
+  font-size: 13px;
+}
+
+.hist-mob-day { margin-bottom: 18px; }
+
+.hist-mob-day__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 0 4px 8px;
+}
+
+.hist-mob-day__label {
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: #8a8a8a;
+  font-weight: 600;
+}
+
+.hist-mob-day__total {
+  font-size: 11px;
+  color: var(--mob-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.hist-mob-day__list {
+  border-radius: 20px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.hist-mob-item__meta {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-top: 3px;
+}
+
+.hist-mob-item__parcela {
+  color: #888;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.hist-mob-status {
+  font-size: 10px;
+  margin-top: 3px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+}
+
+/* ── Toast ── */
+.hist-mob-toast {
+  position: fixed;
+  bottom: 106px;
+  left: 50%;
+  z-index: 110;
+  padding: 11px 16px;
+  border-radius: 14px;
+  background: rgba(24, 24, 24, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+  font-size: 12px;
+  color: #ddd;
+  white-space: nowrap;
+  animation: hist-mob-toast 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* ── Editar (bottom sheet) ── */
+.hist-mob-editar__badges {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.hist-mob-editar__badges .mob-tag {
+  font-size: 11px;
+  padding: 4px 8px;
+}
+
+.hist-mob-editar__parcela {
+  color: #888;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.hist-mob-editar__confirm-msg {
+  font-size: 13px;
+  color: #aaa;
+  line-height: 1.5;
+  margin: 0;
+}
+
+.hist-mob-editar__confirm-msg strong { color: #fff; }

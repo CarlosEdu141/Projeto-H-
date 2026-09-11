@@ -1,0 +1,38 @@
+/* =========================================
+   RING CHART — rosca SVG (mobile)
+========================================= */
+.ring {
+  position: relative;
+  width: 150px;
+  height: 150px;
+  flex-shrink: 0;
+}
+
+.ring svg {
+  display: block;
+  filter: drop-shadow(0 0 10px rgba(162, 255, 1, 0.15));
+}
+
+.ring__center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.ring__label {
+  font-size: 10px;
+  letter-spacing: 2.4px;
+  text-transform: uppercase;
+  color: var(--mob-muted);
+  font-weight: 600;
+}
+
+.ring__value {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  color: var(--mob-neon);
+}

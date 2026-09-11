@@ -77,3 +77,136 @@
   background: #A2FF0110;
   letter-spacing: 0.5px;
 }
+/* =========================================
+   INVESTIMENTOS — MOBILE (InvestimentosMobile)
+   Primitivos compartilhados em assets/mobile.css
+========================================= */
+.invest-mob-header { margin-bottom: 18px; }
+
+.invest-mob-header__row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+/* ── Seletor de período ── */
+.invest-mob-seg {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--mob-stroke);
+}
+
+.invest-mob-seg button {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 9px;
+  border: none;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  background: transparent;
+  color: #8a8a8a;
+  transition: all 0.25s;
+}
+
+.invest-mob-seg button.on {
+  background: rgba(162, 255, 1, 0.14);
+  color: var(--mob-neon);
+}
+
+/* ── Cartão: variação e sparkline ── */
+.invest-mob-variacao {
+  position: relative;
+  font-size: 12px;
+  color: #8ea86a;
+  margin-top: 4px;
+}
+
+.invest-mob-spark {
+  position: relative;
+  display: block;
+  margin-top: 14px;
+  overflow: visible;
+  width: 100%;
+}
+
+.invest-mob-spark__line {
+  fill: none;
+  stroke: var(--mob-neon);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 6px rgba(162, 255, 1, 0.8));
+}
+
+.invest-mob-axis {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+}
+
+.invest-mob-axis span {
+  font-size: 10px;
+  color: var(--mob-muted);
+  letter-spacing: 0.5px;
+}
+
+.invest-mob-variacao-ativo {
+  font-size: 11px;
+  font-weight: 700;
+  margin-top: 2px;
+}
+
+/* ── Metas ── */
+.invest-mob-metas {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.invest-mob-goal__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 8px;
+}
+
+.invest-mob-goal__nome { font-size: 13px; font-weight: 500; color: #eee; }
+.invest-mob-goal__valores { font-size: 11px; color: #8a8a8a; }
+.invest-mob-goal__valores span { color: #555; }
+
+.invest-mob-goal__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.invest-mob-goal__track {
+  flex: 1;
+  height: 6px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.06);
+  overflow: hidden;
+}
+
+.invest-mob-goal__fill {
+  height: 100%;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #5c9a00, #A2FF01);
+  box-shadow: 0 0 10px rgba(162, 255, 1, 0.6);
+  transition: width 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.invest-mob-goal__pct {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--mob-neon);
+  width: 34px;
+  text-align: right;
+}
