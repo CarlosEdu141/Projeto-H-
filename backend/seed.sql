@@ -2,7 +2,7 @@
 -- HYDRA Finanças — dados de apoio
 --
 -- Cria as categorias padrão para todo usuário que ainda não as tenha.
--- Idempotente: pode rodar quantas vezes quiser, nunca duplica.
+-- Idempotente: pode rodar quantas vezes quiser, nunca duplica nem falha por duplicidade.
 -- Não insere usuários, pessoas, contas, cartões nem lançamentos.
 --
 -- Usuários novos já recebem estas categorias no cadastro (usuario.controller.criar).
@@ -45,10 +45,9 @@ CROSS JOIN (VALUES
   ('Presente',           'SAIDA_VARIAVEL'),
   ('Outros (variável)',  'SAIDA_VARIAVEL')
 ) AS v(nome, tipo)
-WHERE NOT EXISTS (
-  SELECT 1 FROM categoria c
-  WHERE c.id_user = u.id_user AND c.nome = v.nome AND c.tipo = v.tipo
-);
+-- a tabela tem UNIQUE (id_user, nome): se o usuário já tiver uma categoria
+-- com o mesmo nome (mesmo que de outro tipo), ela é mantida como está
+ON CONFLICT (id_user, nome) DO NOTHING;
 
 -- Resumo do que ficou no banco
 SELECT u.id_user, p.nome AS usuario, COUNT(c.id_categoria) AS categorias

@@ -18,7 +18,8 @@ function criar(dados) {
 }
 
 // Insere as categorias padrão para um usuário. Aceita um client de transação
-// (usado no cadastro) ou usa o pool. Ignora as que já existirem.
+// (usado no cadastro) ou usa o pool. Ignora as que já existirem —
+// UNIQUE (id_user, nome) na tabela, então o conflito é só pelo nome.
 function criarPadrao(id_user, client = db) {
   const valores = [];
   const params  = [id_user];
@@ -33,10 +34,7 @@ function criarPadrao(id_user, client = db) {
     `INSERT INTO categoria (id_user, nome, tipo)
      SELECT v.id_user, v.nome, v.tipo
      FROM (VALUES ${valores.join(', ')}) AS v(id_user, nome, tipo)
-     WHERE NOT EXISTS (
-       SELECT 1 FROM categoria c
-       WHERE c.id_user = v.id_user AND c.nome = v.nome AND c.tipo = v.tipo
-     )
+     ON CONFLICT (id_user, nome) DO NOTHING
      RETURNING *`,
     params
   );
