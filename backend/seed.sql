@@ -12,6 +12,10 @@
 -- Uso:  psql "<DATABASE_URL>" -f backend/seed.sql
 --
 
+-- O arquivo é UTF-8 (nomes com acento). O psql do Windows assume WIN1252
+-- e falharia com "byte sequence 0x81 has no equivalent in encoding UTF8".
+\encoding UTF8
+
 INSERT INTO categoria (id_user, nome, tipo)
 SELECT u.id_user, v.nome, v.tipo
 FROM usuario u
