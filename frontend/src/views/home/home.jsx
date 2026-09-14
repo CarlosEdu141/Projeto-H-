@@ -8,6 +8,7 @@ import useProgress from "../../hooks/useProgress";
 import useTilt from "../../hooks/useTilt";
 import "../../assets/mobile.css";
 import "./home.css";
+import { parseData, formatarData } from "../../utils/data";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:3333";
 const TIPO = {
@@ -456,7 +457,7 @@ function HomeMobile({
 
   const ultimos = useMemo(
     () => [...recentes]
-      .sort((a, b) => new Date(b.data_competencia || b.dt_criacao) - new Date(a.data_competencia || a.dt_criacao))
+      .sort((a, b) => parseData(b.data_competencia || b.dt_criacao) - parseData(a.data_competencia || a.dt_criacao))
       .slice(0, 4),
     [recentes]
   );
@@ -598,7 +599,7 @@ function HomeMobile({
               <div className="mob-row__body">
                 <div className="mob-row__desc">{l.descricao || l.categoria_nome || "—"}</div>
                 <div className="mob-row__meta">
-                  {l.categoria_nome || "—"} · {new Date(l.data_competencia || l.dt_criacao).toLocaleDateString("pt-BR")}
+                  {l.categoria_nome || "—"} · {formatarData(l.data_competencia || l.dt_criacao)}
                 </div>
               </div>
               <div className="mob-row__val" style={{ color: cor }}>{fmtSign(v)}</div>
@@ -674,7 +675,7 @@ export default function Home() {
   }, []);
 
   const lancamentosMes = useMemo(() => lancamentos.filter((l) => {
-    const d = new Date(l.data_competencia || l.dt_criacao);
+    const d = parseData(l.data_competencia || l.dt_criacao);
     return d.getMonth() === mesAtual && d.getFullYear() === anoAtual;
   }), [lancamentos, mesAtual, anoAtual]);
 

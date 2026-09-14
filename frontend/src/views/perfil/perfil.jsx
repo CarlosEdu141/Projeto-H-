@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import DatePicker from "../../assets/DatePicker";
 import CustomSelect from "../../assets/CustomSelect";
 import "./perfil.css";
+import { formatarData } from "../../utils/data";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:3333";
 const getToken    = () => sessionStorage.getItem("token");
@@ -434,8 +435,8 @@ export default function Perfil() {
                       <span className="cartao-item__nome">{c.nome}</span>
                       <span className="cartao-item__detalhe">
                         {c.tipo === "CREDITO" ? "Crédito" : "Déb./Créd."}
-                        {" · "}Fecha {new Date(c.data_fechamento).toLocaleDateString("pt-BR")}
-                        {" · "}Vence {new Date(c.data_vencimento).toLocaleDateString("pt-BR")}
+                        {" · "}Fecha {formatarData(c.data_fechamento)}
+                        {" · "}Vence {formatarData(c.data_vencimento)}
                       </span>
                     </div>
                     <button className="cartao-item__remover" onClick={() => removerCartao(c.id_cartao)}>

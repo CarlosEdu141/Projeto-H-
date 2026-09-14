@@ -16,6 +16,7 @@ import useIsMobile from "../../hooks/useIsMobile";
 import useProgress from "../../hooks/useProgress";
 import "../../assets/mobile.css";
 import "./historico.css";
+import { parseData, formatarData } from "../../utils/data";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:3333";
 const getToken    = () => sessionStorage.getItem("token");
@@ -33,7 +34,7 @@ const formatBRLShort = (v) => {
 };
 
 const formatData = (d) =>
-  d ? new Date(d).toLocaleDateString("pt-BR") : "—";
+  formatarData(d);
 
 const NOMES_MES = ["Jan","Fev","Mar","Abr","Mai","Jun",
                    "Jul","Ago","Set","Out","Nov","Dez"];
@@ -101,7 +102,7 @@ function GraficoPizza({ lancamentos, tipo, mesFiltro, anoFiltro, onTipoChange, o
     lancamentos
       .filter(l => {
         if (l.tipo !== tipo) return false;
-        const d = new Date(l.data_competencia || l.dt_criacao);
+        const d = parseData(l.data_competencia || l.dt_criacao);
         return d.getMonth() === mes && d.getFullYear() === ano;
       })
       .forEach(l => {
@@ -242,7 +243,7 @@ function GraficoComparativo({ lancamentos, onOutrosGraficos }) {
       const ano = d.getFullYear();
 
       const doMes = lancamentos.filter((l) => {
-        const ld = new Date(l.data_competencia || l.dt_criacao);
+        const ld = parseData(l.data_competencia || l.dt_criacao);
         return ld.getMonth() === mes && ld.getFullYear() === ano;
       });
 
@@ -611,7 +612,7 @@ function HistoricoMobile({ lancamentos, onEditar, onExcluir, onExportarPDF }) {
   const ref  = new Date(hoje.getFullYear(), hoje.getMonth() - offsetMes, 1);
 
   const doMes = useMemo(() => lancamentos.filter((l) => {
-    const d = new Date(l.data_competencia || l.dt_criacao);
+    const d = parseData(l.data_competencia || l.dt_criacao);
     return d.getMonth() === ref.getMonth() && d.getFullYear() === ref.getFullYear();
   }), [lancamentos, offsetMes]);
 
@@ -621,7 +622,7 @@ function HistoricoMobile({ lancamentos, onEditar, onExcluir, onExportarPDF }) {
   const filtrados = useMemo(
     () => doMes
       .filter((l) => filtro === "TODOS" || l.tipo === filtro)
-      .sort((a, b) => new Date(b.data_competencia || b.dt_criacao) - new Date(a.data_competencia || a.dt_criacao)),
+      .sort((a, b) => parseData(b.data_competencia || b.dt_criacao) - parseData(a.data_competencia || a.dt_criacao)),
     [doMes, filtro]
   );
 
@@ -629,7 +630,7 @@ function HistoricoMobile({ lancamentos, onEditar, onExcluir, onExportarPDF }) {
   const grupos = useMemo(() => {
     const out = [];
     filtrados.forEach((l) => {
-      const d   = new Date(l.data_competencia || l.dt_criacao);
+      const d   = parseData(l.data_competencia || l.dt_criacao);
       const key = d.toLocaleDateString("pt-BR");
       let g = out.find((x) => x.key === key);
       if (!g) {
@@ -650,7 +651,7 @@ function HistoricoMobile({ lancamentos, onEditar, onExcluir, onExportarPDF }) {
     for (let i = 5; i >= 0; i--) {
       const d   = new Date(hoje.getFullYear(), hoje.getMonth() - i, 1);
       const mes = lancamentos.filter((l) => {
-        const ld = new Date(l.data_competencia || l.dt_criacao);
+        const ld = parseData(l.data_competencia || l.dt_criacao);
         return ld.getMonth() === d.getMonth() && ld.getFullYear() === d.getFullYear();
       });
       const sum = (t) => mes.filter((l) => l.tipo === t).reduce((s, l) => s + Number(l.valor), 0);
@@ -840,7 +841,7 @@ export default function Historico() {
 
   const anosDisponiveis = useMemo(() => {
     const anos = new Set(lancamentos.map(l => {
-      const d = new Date(l.data_competencia || l.dt_criacao);
+      const d = parseData(l.data_competencia || l.dt_criacao);
       return String(d.getFullYear());
     }));
     return ["TODOS", ...Array.from(anos).sort((a, b) => b - a)];
@@ -892,14 +893,14 @@ export default function Historico() {
         const matchBusca = busca === "" ||
           (l.categoria_nome || "").toLowerCase().includes(busca.toLowerCase()) ||
           (l.descricao      || "").toLowerCase().includes(busca.toLowerCase());
-        const d = new Date(l.data_competencia || l.dt_criacao);
+        const d = parseData(l.data_competencia || l.dt_criacao);
         const matchMes = mesFiltro === "TODOS" || d.getMonth() === Number(mesFiltro);
         const matchAno = anoFiltro === "TODOS" || d.getFullYear() === Number(anoFiltro);
         return matchTipo && matchBusca && matchMes && matchAno;
       })
       .sort((a, b) => {
-        const dA = new Date(a.data_competencia || a.dt_criacao);
-        const dB = new Date(b.data_competencia || b.dt_criacao);
+        const dA = parseData(a.data_competencia || a.dt_criacao);
+        const dB = parseData(b.data_competencia || b.dt_criacao);
         return ordemData === "desc" ? dB - dA : dA - dB;
       });
   }, [lancamentos, filtroTipo, busca, mesFiltro, anoFiltro, ordemData]);

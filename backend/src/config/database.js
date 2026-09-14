@@ -1,5 +1,10 @@
 require('dotenv').config();
-const { Pool } = require('pg');
+const { Pool, types } = require('pg');
+
+// Colunas DATE voltam como texto "AAAA-MM-DD" em vez de Date JS.
+// O pg converteria para meia-noite no fuso do servidor; no Render (UTC)
+// isso chegava no navegador brasileiro como o dia anterior às 21h.
+types.setTypeParser(types.builtins.DATE, (v) => v);
 
 // Em produção (Render) a conexão vem inteira em DATABASE_URL e exige SSL.
 // Localmente continua com as variáveis DB_* do .env.
